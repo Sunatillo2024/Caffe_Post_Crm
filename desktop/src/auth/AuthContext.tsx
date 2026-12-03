@@ -83,16 +83,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(result.user);
       return result.user;
     } catch (err) {
-      const message =
-        err instanceof ApiError
-          ? err.code === "INVALID_PIN"
-            ? t("login.wrongPin")
-            : err.code === "ACCOUNT_INACTIVE"
-              ? t("auth.accountDisabled")
-              : err.code === "TOO_MANY_ATTEMPTS"
-                ? t("login.locked")
-                : err.message
-          : t("auth.loginFailed");
+      let message = t("auth.loginFailed");
+      if (err instanceof ApiError) {
+        if (err.code === "INVALID_PIN") message = t("login.wrongPin");
+        else if (err.code === "ACCOUNT_INACTIVE") message = t("auth.accountDisabled");
+        else if (err.code === "TOO_MANY_ATTEMPTS") message = t("login.locked");
+        else {
+          // Keep the transport/server detail visible: on the PIN screen this is
+          // the only place that reports why the login call failed.
+          message = err.message;
+          if (err.status > 0) message = `${message} (HTTP ${err.status} ${err.code})`;
+        }
+      }
       setError(message);
       throw err;
     } finally {

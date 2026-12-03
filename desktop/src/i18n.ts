@@ -51,6 +51,7 @@ const ru: Record<string, string> = {
   "common.time": "Время",
   "common.error": "Ошибка",
   "api.networkError": "Нет связи с сервером — он запущен?",
+  "api.networkErrorDetail": "Нет связи с сервером: {url} — {detail}",
   "api.requestFailed": "Запрос не выполнен ({status})",
   "common.retry": "Повторить",
   "common.all": "Все",

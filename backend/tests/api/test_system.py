@@ -2,6 +2,16 @@
 
 from __future__ import annotations
 
+import pytest
+
+# Origins the packaged desktop shell and the dev server use (see main.CORS_*).
+DESKTOP_ORIGINS = [
+    "http://tauri.localhost",
+    "https://tauri.localhost",
+    "tauri://localhost",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
 
 def test_health_requires_token(anon_client):
     response = anon_client.get("/api/v1/health")
@@ -46,6 +56,60 @@ def test_about(client):
 def test_shutdown_sets_flag(client):
     assert client.post("/api/v1/shutdown").json() == {"ok": True}
     assert client.app.state.shutdown_requested is True
+
+
+@pytest.mark.parametrize("origin", DESKTOP_ORIGINS)
+def test_cors_preflight_allows_desktop_origins(anon_client, origin):
+    """The webview sends X-CafePOS-Token, so every call is preflighted."""
+    response = anon_client.options(
+        "/api/v1/auth/login",
+        headers={
+            "Origin": origin,
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type,x-cafepos-token",
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == origin
+    allowed = response.headers["access-control-allow-headers"].lower()
+    assert "x-cafepos-token" in allowed
+    assert "content-type" in allowed
+    assert "POST" in response.headers["access-control-allow-methods"]
+    # No token is needed for the preflight itself.
+    assert response.headers.get("access-control-allow-credentials") is None
+
+
+def test_cors_actual_request_gets_origin_header(client):
+    response = client.get("/api/v1/health", headers={"Origin": "http://tauri.localhost"})
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "http://tauri.localhost"
+
+
+def test_cors_preflight_answers_private_network(client):
+    """Chromium may ask permission to reach 127.0.0.1 from the webview origin."""
+    response = client.options(
+        "/api/v1/health",
+        headers={
+            "Origin": "http://tauri.localhost",
+            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Private-Network": "true",
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-private-network"] == "true"
+
+
+def test_cors_rejects_foreign_origin(anon_client):
+    response = anon_client.options(
+        "/api/v1/auth/login",
+        headers={
+            "Origin": "https://evil.example",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "x-cafepos-token",
+        },
+    )
+    assert response.status_code == 400
+    assert "access-control-allow-origin" not in response.headers
 
 
 def test_request_validation_shape(pos_client):

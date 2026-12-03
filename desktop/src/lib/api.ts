@@ -156,6 +156,18 @@ interface ErrorBody {
   field_errors?: FieldError[];
 }
 
+/**
+ * A failed `fetch` carries no status: the browser rejected the request before
+ * the response existed (server down, DNS, TLS, CORS/CSP block). Keep the URL
+ * and the native reason in the message — "нет связи" alone is undiagnosable on
+ * a customer machine, where DevTools may be unavailable.
+ */
+function networkError(path: string, err: unknown): ApiError {
+  const url = `${backendBase()}${path}`;
+  const detail = err instanceof Error && err.message ? err.message : String(err);
+  return new ApiError(0, "NETWORK_ERROR", t("api.networkErrorDetail", { url, detail }));
+}
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   let res: Response;
   try {
@@ -168,8 +180,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
         ...init.headers,
       },
     });
-  } catch {
-    throw new ApiError(0, "NETWORK_ERROR", t("api.networkError"));
+  } catch (err) {
+    throw networkError(path, err);
   }
 
   if (!res.ok) {
@@ -202,8 +214,8 @@ async function requestMultipart<T>(path: string, form: FormData): Promise<T> {
       },
       body: form,
     });
-  } catch {
-    throw new ApiError(0, "NETWORK_ERROR", t("api.networkError"));
+  } catch (err) {
+    throw networkError(path, err);
   }
   if (!res.ok) {
     if (res.status === 401) {

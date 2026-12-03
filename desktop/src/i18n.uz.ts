@@ -38,6 +38,7 @@ const uz: Record<string, string> = {
   "common.time": "Vaqt",
   "common.error": "Xatolik",
   "api.networkError": "Server bilan aloqa yo'q — u ishga tushirilganmi?",
+  "api.networkErrorDetail": "Server bilan aloqa yo'q: {url} — {detail}",
   "api.requestFailed": "So'rov bajarilmadi ({status})",
   "common.retry": "Qayta urinish",
   "common.all": "Hammasi",

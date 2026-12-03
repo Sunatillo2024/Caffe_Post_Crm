@@ -6,6 +6,7 @@ Run as sidecar:      `python -m app.main` (prints the ready handshake line)
 
 from __future__ import annotations
 
+import inspect
 import json
 import logging
 import socket
@@ -16,6 +17,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.cors import CORSMiddleware
 
 from app import config
 from app.api.v1 import (
@@ -43,6 +45,22 @@ from app.services.backup_scheduler import scheduler as backup_scheduler
 log = logging.getLogger("cafepos")
 
 API_PREFIX = "/api/v1"
+
+# The packaged desktop app is not served from the sidecar, so every API call is
+# cross-origin. Tauri v2 uses `http://tauri.localhost` on Windows (WebView2) and
+# `tauri://localhost` on macOS/Linux; the Vite dev server and Playwright use
+# loopback http origins on arbitrary ports. Requests carry `X-CafePOS-Token`,
+# which makes them non-simple, so the browser only sends them after a successful
+# preflight — without CORS the webview sees a network error and the sidecar sees
+# no request at all. Nothing else is allowed: the server is loopback-only and
+# token-protected.
+CORS_ORIGINS = (
+    "http://tauri.localhost",
+    "https://tauri.localhost",
+    "tauri://localhost",
+)
+CORS_ORIGIN_REGEX = r"^(https?://(localhost|127\.0\.0\.1)(:\d+)?|tauri://localhost)$"
+CORS_ALLOW_HEADERS = ("Content-Type", "X-CafePOS-Token", "Authorization")
 
 
 @asynccontextmanager
@@ -72,6 +90,23 @@ def create_app(*, run_migrations_on_start: bool = True) -> FastAPI:
     # Commit each request's transaction before its response is sent, not in
     # dependency teardown (which FastAPI runs after the response).
     install_commit_middleware(app)
+
+    cors_options: dict[str, Any] = {
+        "allow_origins": CORS_ORIGINS,
+        "allow_origin_regex": CORS_ORIGIN_REGEX,
+        "allow_methods": ["*"],
+        "allow_headers": CORS_ALLOW_HEADERS,
+        # No cookies cross this boundary; the launch token and the session
+        # bearer are sent as explicit headers.
+        "allow_credentials": False,
+        "max_age": 600,
+    }
+    # Chromium (WebView2) may issue a Private Network Access preflight when a
+    # public/opaque origin talks to 127.0.0.1; answer it explicitly. Older
+    # Starlette releases lack the parameter, and the sidecar must still start.
+    if "allow_private_network" in inspect.signature(CORSMiddleware.__init__).parameters:
+        cors_options["allow_private_network"] = True
+    app.add_middleware(CORSMiddleware, **cors_options)
 
     @app.middleware("http")
     async def _security_headers(request: Request, call_next):
@@ -156,6 +191,10 @@ def main() -> None:
     import uvicorn
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+    # Access logging is on in the packaged app: the shell forwards stderr to
+    # `%APPDATA%\CafePOS\logs\sidecar.log`, and seeing every request (including
+    # the CORS preflight `OPTIONS`) is what makes a silent "no connection" on
+    # screen diagnosable. Uvicorn writes these lines at INFO.
     port = _pick_port(config.settings.port)
     payload: dict[str, Any] = {
         "event": "ready",
@@ -169,7 +208,7 @@ def main() -> None:
             host="127.0.0.1",
             port=port,
             log_level="info",
-            access_log=False,
+            access_log=True,
         )
     )
     # The Tauri shell calls POST /api/v1/shutdown on exit; uvicorn polls this
