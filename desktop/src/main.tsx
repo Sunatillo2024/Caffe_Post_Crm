@@ -23,9 +23,29 @@ async function bootstrap() {
               CafePOS не удалось запустить
             </div>
             <div className="muted" style={{ marginBottom: 8 }}>
-              Локальный сервер приложения не ответил. Перезапустите CafePOS.
+              Локальный сервер приложения не запустился. Перезапустите CafePOS;
+              если ошибка повторяется, передайте разработчику текст ниже и файл
+              журнала.
             </div>
-            <div className="hint-row">{message}</div>
+            <pre
+              role="alert"
+              style={{
+                margin: 0,
+                padding: 12,
+                borderRadius: 8,
+                background: "var(--surface-2, #f4f4f5)",
+                color: "var(--text-2, #3f3f46)",
+                fontSize: 13,
+                lineHeight: 1.45,
+                whiteSpace: "pre-wrap",
+                wordBreak: "break-word",
+                maxHeight: "55vh",
+                overflow: "auto",
+                userSelect: "text",
+              }}
+            >
+              {message}
+            </pre>
           </div>
         </div>
       </div>,

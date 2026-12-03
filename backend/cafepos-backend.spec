@@ -9,7 +9,7 @@ The result is `dist/cafepos-backend/` with `cafepos-backend(.exe)` inside.
 `desktop/src-tauri/binaries/cafepos-backend`, which Tauri bundles as a resource.
 """
 
-from PyInstaller.utils.hooks import collect_submodules
+from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 
 hiddenimports = (
     collect_submodules("app")
@@ -23,6 +23,16 @@ hiddenimports = (
         "uvicorn.protocols.http.h11_impl",
         "uvicorn.protocols.websockets.auto",
         "uvicorn.lifespan.on",
+        # SQLAlchemy resolves the dialect from the `sqlite:///` URL at runtime.
+        "sqlalchemy.dialects.sqlite",
+        "sqlalchemy.dialects.sqlite.pysqlite",
+        # FastAPI imports python-multipart lazily when a form route is used.
+        "python_multipart",
+        "python_multipart.multipart",
+        # `zoneinfo` looks up the tzdata package only when the OS has no
+        # IANA database (i.e. on Windows). Include the package and its data.
+        "tzdata",
+        "tzdata.zoneinfo",
     ]
 )
 
@@ -36,6 +46,8 @@ if sys.platform == "win32":
 datas = [
     ("alembic", "alembic"),
     ("alembic.ini", "."),
+    # Windows has no system zoneinfo database; ship the full IANA dataset.
+    *collect_data_files("tzdata"),
 ]
 
 a = Analysis(

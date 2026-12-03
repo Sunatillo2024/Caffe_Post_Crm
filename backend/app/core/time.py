@@ -2,10 +2,17 @@
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime
-from zoneinfo import ZoneInfo
+from datetime import UTC, date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-BIZ_TZ = ZoneInfo("Asia/Bishkek")
+# Kyrgyzstan is UTC+6 all year (no DST). Windows has no system tz database,
+# so the packaged app relies on the `tzdata` wheel. Keep a fixed-offset
+# fallback so a missing/incomplete tzdata bundle can never stop the sidecar
+# from starting; business dates remain correct for Bishkek either way.
+try:
+    BIZ_TZ = ZoneInfo("Asia/Bishkek")
+except (ZoneInfoNotFoundError, ValueError, OSError):
+    BIZ_TZ = timezone(timedelta(hours=6), name="Asia/Bishkek")
 BIZ_OFFSET = "+06:00"
 
 

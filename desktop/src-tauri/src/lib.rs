@@ -33,7 +33,12 @@ struct Backend {
 }
 
 #[derive(Default)]
-struct BackendState(Mutex<Option<Backend>>);
+struct BackendState {
+    backend: Mutex<Option<Backend>>,
+    /// Set when `start_backend` fails so the webview can show the reason and
+    /// the sidecar log path instead of the app closing without explanation.
+    startup_error: Mutex<Option<String>>,
+}
 
 #[derive(Serialize)]
 struct BackendInfo {
@@ -48,8 +53,22 @@ fn backend_info(state: tauri::State<'_, BackendState>) -> Result<BackendInfo, St
     // handshake instead of failing the very first API call.
     let deadline = Instant::now() + Duration::from_secs(35);
     loop {
+        // A fatal startup error is reported immediately, including when it is
+        // set while this command is already waiting. The webview renders the
+        // reason and sidecar.log path instead of the app closing silently.
+        if let Some(message) = state
+            .startup_error
+            .lock()
+            .ok()
+            .and_then(|guard| guard.clone())
         {
-            let guard = state.0.lock().map_err(|_| "Состояние бэкенда повреждено")?;
+            return Err(message);
+        }
+        {
+            let guard = state
+                .backend
+                .lock()
+                .map_err(|_| "Состояние бэкенда повреждено")?;
             if let Some(backend) = guard.as_ref() {
                 return Ok(BackendInfo {
                     port: backend.port,
@@ -242,36 +261,49 @@ fn start_backend(app: &tauri::AppHandle, state: &BackendState) -> Result<(), Str
         .map_err(|err| format!("Не удалось запустить бэкенд CafePOS: {err}"))?;
     spawn_stderr_logger(&mut child, log_dir.join("sidecar.log"));
 
-    let stdout = child
-        .stdout
-        .take()
-        .ok_or_else(|| "Не удалось читать handshake бэкенда".to_string())?;
-    let (sender, receiver) = mpsc::channel::<String>();
-    thread::spawn(move || {
-        for line in BufReader::new(stdout).lines().map_while(Result::ok) {
-            if sender.send(line).is_err() {
-                break;
+    // Any failure after spawn must reap the child; otherwise an app that stays
+    // open to show the error would leave a stray sidecar running.
+    let startup = (|| -> Result<u16, String> {
+        let stdout = child
+            .stdout
+            .take()
+            .ok_or_else(|| "Не удалось читать handshake бэкенда".to_string())?;
+        let (sender, receiver) = mpsc::channel::<String>();
+        thread::spawn(move || {
+            for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+                if sender.send(line).is_err() {
+                    break;
+                }
             }
+        });
+
+        let first_line = receiver
+            .recv_timeout(Duration::from_secs(30))
+            .map_err(|_| "Бэкенд CafePOS не прислал handshake".to_string())?;
+        let handshake: Value = serde_json::from_str(&first_line)
+            .map_err(|err| format!("Некорректный handshake бэкенда: {err}"))?;
+        if handshake.get("event").and_then(Value::as_str) != Some("ready") {
+            return Err(format!("Бэкенд не готов: {first_line}"));
         }
-    });
+        let port = handshake
+            .get("port")
+            .and_then(Value::as_u64)
+            .ok_or_else(|| "В handshake нет порта".to_string())? as u16;
 
-    let first_line = receiver
-        .recv_timeout(Duration::from_secs(30))
-        .map_err(|_| "Бэкенд CafePOS не прислал handshake".to_string())?;
-    let handshake: Value = serde_json::from_str(&first_line)
-        .map_err(|err| format!("Некорректный handshake бэкенда: {err}"))?;
-    if handshake.get("event").and_then(Value::as_str) != Some("ready") {
-        return Err(format!("Бэкенд не готов: {first_line}"));
-    }
-    let port = handshake
-        .get("port")
-        .and_then(Value::as_u64)
-        .ok_or_else(|| "В handshake нет порта".to_string())? as u16;
-
-    wait_for_health(port, &token)?;
+        wait_for_health(port, &token)?;
+        Ok(port)
+    })();
+    let port = match startup {
+        Ok(port) => port,
+        Err(err) => {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(err);
+        }
+    };
 
     let mut guard = state
-        .0
+        .backend
         .lock()
         .map_err(|_| "Состояние бэкенда повреждено".to_string())?;
     *guard = Some(Backend {
@@ -284,8 +316,35 @@ fn start_backend(app: &tauri::AppHandle, state: &BackendState) -> Result<(), Str
     Ok(())
 }
 
+fn record_startup_error(err: String) -> String {
+    match app_data_dir() {
+        Ok(dir) => {
+            let log_path = dir.join("logs").join("sidecar.log");
+            if let Some(parent) = log_path.parent() {
+                let _ = fs::create_dir_all(parent);
+            }
+            if let Ok(mut file) = OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(&log_path)
+            {
+                let _ = writeln!(file, "CafePOS shell: backend startup failed: {err}");
+            }
+            format!(
+                "{err}\n\nПодробности записаны в:\n{}",
+                log_path.display()
+            )
+        }
+        Err(_) => err,
+    }
+}
+
 fn stop_backend(state: &BackendState) {
-    let backend = state.0.lock().ok().and_then(|mut guard| guard.take());
+    let backend = state
+        .backend
+        .lock()
+        .ok()
+        .and_then(|mut guard| guard.take());
     let Some(mut backend) = backend else {
         return;
     };
@@ -320,7 +379,16 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![backend_info])
         .setup(|app| {
             let state = app.state::<BackendState>();
-            start_backend(&app.handle().clone(), state.inner())?;
+            if let Err(err) = start_backend(&app.handle().clone(), state.inner()) {
+                let message = record_startup_error(err);
+                eprintln!("{message}");
+                if let Ok(mut slot) = state.startup_error.lock() {
+                    *slot = Some(message);
+                }
+            }
+            // Keep the window alive even when the sidecar failed: the frontend
+            // shows a Russian error screen with the log path instead of Tauri
+            // aborting startup and closing immediately.
             Ok(())
         });
 
