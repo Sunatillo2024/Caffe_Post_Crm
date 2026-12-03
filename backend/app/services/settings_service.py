@@ -23,6 +23,13 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     "currency": {"code": "KGS", "decimals": 2},
     "language": {"code": "ru"},
     "printer": {
+        # `transport` selects who sends the job to the printer:
+        #   browser → the workstation's browser print dialog (works over Wi-Fi
+        #             when the backend runs on another machine),
+        #   native  → ESC/POS straight to the Windows spooler from the backend
+        #             process (only meaningful when the backend runs on the
+        #             Windows machine that owns the printer).
+        "transport": "browser",
         "enabled": False,
         "auto_print": False,
         "queue_name": "",
@@ -95,6 +102,15 @@ def _as_bool() -> Callable[[Any], bool]:
     return check
 
 
+def _as_one_of(choices: set[str]) -> Callable[[Any], str]:
+    def check(value: Any) -> str:
+        if not isinstance(value, str) or value not in choices:
+            raise ValueError(f"должно быть одним из {sorted(choices)}")
+        return value
+
+    return check
+
+
 def _as_choice(choices: set[int]) -> Callable[[Any], int]:
     def check(value: Any) -> int:
         if isinstance(value, bool) or not isinstance(value, int) or value not in choices:
@@ -113,6 +129,7 @@ SECTION_RULES: dict[str, dict[str, Callable[[Any], Any]]] = {
     "currency": {"code": _as_str(8, allow_empty=False), "decimals": _as_int(0, 2)},
     "language": {"code": _as_str(8, allow_empty=False)},
     "printer": {
+        "transport": _as_one_of({"browser", "native"}),
         "enabled": _as_bool(),
         "auto_print": _as_bool(),
         "queue_name": _as_str(128),
@@ -161,13 +178,19 @@ def _owner(session: Session, cafe_id: int | None) -> int:
 
 
 def get_section(session: Session, key: str, cafe_id: int | None = None) -> dict[str, Any]:
+    defaults = dict(DEFAULTS.get(key, {}))
     row = session.get(AppSetting, (_owner(session, cafe_id), key))
     if row is None:
-        return dict(DEFAULTS.get(key, {}))
+        return defaults
     try:
-        return json.loads(row.value_json)
+        stored = json.loads(row.value_json)
     except json.JSONDecodeError:
-        return dict(DEFAULTS.get(key, {}))
+        return defaults
+    if not isinstance(stored, dict):
+        return defaults
+    # Keys added after a config was stored (e.g. `printer.transport`) must
+    # appear with their default instead of forcing every caller to guess.
+    return {**defaults, **stored}
 
 
 def _redact(key: str, values: dict[str, Any]) -> dict[str, Any]:

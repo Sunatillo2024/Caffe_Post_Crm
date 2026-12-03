@@ -228,27 +228,106 @@ def _ru_printer_error(exc: BaseException) -> str:
     return f"{text} ({detail})" if detail else text
 
 
-def _send_raw(printer: str, data: bytes) -> tuple[bool, str, str | None]:
-    """Send ESC/POS bytes to a Windows spooler queue. Returns (ok, status, error)."""
-    if not printer:
-        return False, "pending", "Принтер не выбран — укажите его в Настройки → Принтер"
+def _enum_windows_names(win32print) -> list[str]:
+    """Every queue the Windows spooler knows: local USB/serial and connected.
+
+    Ports are deliberately never named here: the user picks a printer by its
+    spooler name (e.g. "XP-58C") and the driver decides the real port.
+    """
+    flags = win32print.PRINTER_ENUM_LOCAL | win32print.PRINTER_ENUM_CONNECTIONS
+    names: list[str] = []
+    for row in win32print.EnumPrinters(flags, None, 2):
+        name = row.get("pPrinterName") if isinstance(row, dict) else row[2]
+        if name and str(name) not in names:
+            names.append(str(name))
+    return names
+
+
+def resolve_printer(configured: str) -> tuple[str | None, str | None]:
+    """Pick the queue to print on. Returns ``(name, error)``.
+
+    An empty ``configured`` name means "Windows default printer", so a fresh
+    install prints without any setup and the cashier can still pin one queue
+    explicitly. Outside Windows the configured name is passed through: the job
+    is only rendered there, never spooled.
+    """
     if sys.platform != "win32":
-        # Development/test on macOS or Linux: the job is rendered and queued,
-        # but raw Windows spooling cannot be exercised there.
-        return False, "rendered", "Задание сформировано (отправка в Windows-очередь доступна только на Windows)"
+        return (configured or None, None)
     try:
         import win32print  # type: ignore[import-not-found]
     except ImportError:  # pragma: no cover - Windows-only dependency
-        return False, "pending", "Не установлен pywin32 — печать Windows недоступна"
+        return None, "Не установлен pywin32 — печать Windows недоступна"
     try:
-        handle = win32print.OpenPrinter(printer)
+        installed = _enum_windows_names(win32print)
+    except Exception as exc:  # noqa: BLE001 - spooler error must not break settings
+        return None, _ru_printer_error(exc)
+    if not installed:
+        return None, (
+            "Принтер не найден в Windows. Подключите принтер по USB, установите "
+            "драйвер и нажмите «Обновить список»."
+        )
+    if configured:
+        if configured in installed:
+            return configured, None
+        return None, (
+            f"Принтер «{configured}» не найден в Windows — обновите список "
+            "и выберите принтер заново"
+        )
+    try:
+        default = win32print.GetDefaultPrinter()
+    except Exception:  # noqa: BLE001 - no default printer is a normal state
+        default = None
+    if default:
+        return str(default), None
+    return None, (
+        "Принтер не выбран, и в Windows нет принтера по умолчанию — "
+        "выберите принтер в Настройки → Принтер"
+    )
+
+
+def _send_raw(printer: str, data: bytes) -> tuple[bool, str, str | None, str]:
+    """Send ESC/POS bytes to a Windows spooler queue.
+
+    Returns ``(ok, status, error, printer_used)`` where ``printer_used`` is the
+    resolved queue name (the Windows default when none was configured).
+    """
+    if sys.platform != "win32":
+        # Development/test on macOS or Linux: the job is rendered and queued,
+        # but raw Windows spooling cannot be exercised there.
+        return (
+            False,
+            "rendered",
+            "Задание сформировано (отправка в Windows-очередь доступна только на Windows)",
+            printer,
+        )
+    resolved, error = resolve_printer(printer)
+    if resolved is None:
+        # A missing selection is fixable in settings (pending); a queue that was
+        # explicitly chosen but vanished is a real failure the cashier must see.
+        return False, ("failed" if printer else "pending"), error, printer
+    try:
+        import win32print  # type: ignore[import-not-found]
+    except ImportError:  # pragma: no cover - Windows-only dependency
+        return False, "pending", "Не установлен pywin32 — печать Windows недоступна", printer
+    try:
+        handle = win32print.OpenPrinter(resolved)
         try:
             info = win32print.GetPrinter(handle, 2)
             status_bits = int(info.get("Status", 0)) if isinstance(info, dict) else 0
             if status_bits & 0x00000020:
-                return False, "failed", "Принтер отключён или выключен — проверьте кабель и питание"
+                return (
+                    False,
+                    "failed",
+                    "Принтер отключён или выключен — проверьте кабель и питание",
+                    resolved,
+                )
             if status_bits & 0x00000010:
-                return False, "failed", "В принтере нет бумаги — заправьте чековую ленту"
+                return (
+                    False,
+                    "failed",
+                    "В принтере нет бумаги — заправьте чековую ленту",
+                    resolved,
+                )
             win32print.StartDocPrinter(handle, 1, ("CafePOS receipt", None, "RAW"))
             try:
                 win32print.StartPagePrinter(handle)
@@ -258,9 +337,9 @@ def _send_raw(printer: str, data: bytes) -> tuple[bool, str, str | None]:
                 win32print.EndDocPrinter(handle)
         finally:
             win32print.ClosePrinter(handle)
-        return True, "printed", None
+        return True, "printed", None, resolved
     except Exception as exc:  # noqa: BLE001 - printer offline/driver error must not break the app
-        return False, "failed", _ru_printer_error(exc)
+        return False, "failed", _ru_printer_error(exc), resolved
 
 
 def _windows_printers() -> tuple[list[PrinterInfoOut], str | None, str | None]:
@@ -269,8 +348,9 @@ def _windows_printers() -> tuple[list[PrinterInfoOut], str | None, str | None]:
     except ImportError:  # pragma: no cover - Windows-only dependency
         return [], None, "Не установлен pywin32 — список принтеров Windows недоступен"
     try:
-        flags = win32print.PRINTER_ENUM_LOCAL | win32print.PRINTER_ENUM_CONNECTIONS
-        rows = win32print.EnumPrinters(flags, None, 2)
+        rows = win32print.EnumPrinters(
+            win32print.PRINTER_ENUM_LOCAL | win32print.PRINTER_ENUM_CONNECTIONS, None, 2
+        )
     except Exception as exc:  # noqa: BLE001 - never break settings on a spooler error
         return [], None, _ru_printer_error(exc)
     try:
@@ -280,7 +360,7 @@ def _windows_printers() -> tuple[list[PrinterInfoOut], str | None, str | None]:
     printers: list[PrinterInfoOut] = []
     for row in rows:
         name = row.get("pPrinterName") if isinstance(row, dict) else row[2]
-        if not name:
+        if not name or any(p.name == name for p in printers):
             continue
         status_bits = int(row.get("Status", 0)) if isinstance(row, dict) else 0
         printers.append(
@@ -367,8 +447,9 @@ def _write_job(
     payload = data * max(1, copies)
     (settings.print_dir / f"{job_id}.bin").write_bytes(payload)
 
+    used_printer = printer
     if printer_enabled:
-        _ok, status, error = _send_raw(printer, payload)
+        _ok, status, error, used_printer = _send_raw(printer, payload)
     else:
         status, error = "rendered", "printer disabled in settings"
 
@@ -380,7 +461,7 @@ def _write_job(
         "order_id": order_id,
         "width_mm": width_mm,
         "copies": copies,
-        "printer": printer,
+        "printer": used_printer,
         "status": status,
         "error": error,
         "created_at": datetime.now().isoformat(timespec="seconds"),
@@ -456,14 +537,24 @@ def enqueue_test(session: Session) -> PrintJobOut:
         width_mm=width_mm,
         copies=1,
         printer=str(config.get("queue_name") or ""),
-        printer_enabled=bool(config.get("enabled")),
+        # An explicit test print always goes to the printer: the cashier asked
+        # for paper, so the enabled/auto-print switches must not silently
+        # swallow it. Misconfiguration still comes back as a clear error.
+        printer_enabled=True,
     )
 
 
 def maybe_auto_print(session: Session, receipt_number: int) -> None:
-    """Auto-print after payment; never let a printer problem affect the sale."""
+    """Auto-print after payment; never let a printer problem affect the sale.
+
+    Only the native transport auto-prints. With the browser transport the
+    workstation's browser mints the receipt, so printing here as well would
+    produce two copies of the same sale.
+    """
     try:
         config = _printer_config(session)
+        if config.get("transport", "browser") != "native":
+            return
         if config.get("enabled") and config.get("auto_print"):
             enqueue_receipt(session, receipt_number)
     except Exception:  # printing is best-effort by design
@@ -499,7 +590,9 @@ def retry_job(session: Session, job_id: str) -> PrintJobOut:
     binary = settings.print_dir / f"{job_id}.bin"
     if not binary.is_file():
         raise NotFoundError("Задание печати")
-    _ok, status, error = _send_raw(str(manifest.get("printer") or ""), binary.read_bytes())
-    manifest.update({"status": status, "error": error})
+    _ok, status, error, used = _send_raw(
+        str(manifest.get("printer") or ""), binary.read_bytes()
+    )
+    manifest.update({"status": status, "error": error, "printer": used})
     path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2))
     return PrintJobOut(**manifest)

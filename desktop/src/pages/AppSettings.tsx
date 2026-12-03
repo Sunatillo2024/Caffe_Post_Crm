@@ -7,6 +7,7 @@ import { useToast } from "../lib/toast";
 import { useApi } from "../lib/useApi";
 import { api, ApiError, type BackupInfo, type SettingsSection } from "../lib/api";
 import { formatDate, formatDateTime } from "../lib/format";
+import { printTestSlipBrowser } from "../lib/print";
 import { t } from "../i18n";
 import { useLocale } from "../lib/locale";
 
@@ -64,6 +65,7 @@ export default function AppSettings() {
   const [cafeName, setCafeName] = useState("");
   const [cafeAddress, setCafeAddress] = useState("");
   const [cafePhone, setCafePhone] = useState("");
+  const [transport, setTransport] = useState("browser");
   const [printerEnabled, setPrinterEnabled] = useState(false);
   const [autoPrint, setAutoPrint] = useState(false);
   const [queueName, setQueueName] = useState("");
@@ -84,6 +86,7 @@ export default function AppSettings() {
     setCafeName(String(data.cafe.name ?? ""));
     setCafeAddress(String(data.cafe.address ?? ""));
     setCafePhone(String(data.cafe.phone ?? ""));
+    setTransport(data.printer.transport === "native" ? "native" : "browser");
     setPrinterEnabled(Boolean(data.printer.enabled));
     setAutoPrint(Boolean(data.printer.auto_print));
     setQueueName(String(data.printer.queue_name ?? ""));
@@ -111,7 +114,13 @@ export default function AppSettings() {
     return found?.status ? `${name} · ${found.status}` : name;
   };
 
+  // Empty selection means "use the Windows default printer" (spooler picks it);
+  // the UI shows which queue that currently is so nothing feels implicit.
+  const defaultPrinter = printers.data?.default ?? "";
+  const effectivePrinter = queueName.trim() || defaultPrinter;
+
   const printerValues = () => ({
+    transport,
     enabled: printerEnabled,
     auto_print: autoPrint,
     queue_name: queueName.trim(),
@@ -120,14 +129,18 @@ export default function AppSettings() {
   });
 
   const testPrint = async () => {
-    if (!queueName.trim()) {
-      toast("error", t("settings.printerNotSelected"));
-      return;
-    }
     setBusyTest(true);
     try {
       // Save first: the test must use exactly what the user just selected.
       await api.settings.put("printer", printerValues());
+      if (transport === "browser") {
+        // Browser transport: this workstation's own print dialog opens, so the
+        // XP-58C must be chosen there (it is the Windows default receipt printer).
+        printTestSlipBrowser({ cafeName: cafeName, widthMm: Number(width) });
+        toast("success", t("settings.printerTestBrowser"));
+        settings.reload();
+        return;
+      }
       const job = await api.printing.test();
       if (job.status === "failed") {
         toast("error", `${t("settings.printerTestFailed")}${job.error ? `: ${job.error}` : ""}`);
@@ -172,13 +185,7 @@ export default function AppSettings() {
         target === "cafe"
           ? { name: cafeName.trim(), address: cafeAddress.trim(), phone: cafePhone.trim() }
           : target === "printer"
-            ? {
-                enabled: printerEnabled,
-                auto_print: autoPrint,
-                queue_name: queueName.trim(),
-                width_mm: Number(width),
-                copies: Number(copies),
-              }
+            ? printerValues()
             : target === "backup"
               ? { interval_hours: Number(intervalHours), retention_days: Number(retentionDays) }
               : target === "receipt"
@@ -292,83 +299,118 @@ export default function AppSettings() {
 
             {section === "printer" && (
               <>
-                <Card title={t("settings.printer")} sub="ESC/POS · Windows" bodyClass="card__body">
+                <Card title={t("settings.printer")} sub={transport === "native" ? "ESC/POS · Windows" : t("settings.transportBrowser")} bodyClass="card__body">
                   <div className="grid grid--2" style={{ gap: 14, maxWidth: 820 }}>
-                    <Field label={t("settings.printerSelect")} hint={t("settings.printerQueueHint")}>
-                      <div className="row" style={{ gap: 8 }}>
-                        <Select
-                          value={queueName}
-                          onChange={(e) => setQueueName(e.target.value)}
-                          style={{ flex: 1 }}
-                        >
-                          <option value="">— {t("settings.printerNotSelected")} —</option>
-                          {printerOptions.map((name) => (
-                            <option key={name} value={name}>{printerLabel(name)}</option>
-                          ))}
-                        </Select>
-                        <Btn
-                          variant="secondary"
-                          disabled={printers.loading}
-                          onClick={() => printers.reload()}
-                        >
-                          <RefreshCw size={15} /> {t("settings.printerRefresh")}
-                        </Btn>
-                      </div>
+                    <Field label={t("settings.printerTransport")} hint={t("settings.printerTransportHint")}>
+                      <Select value={transport} onChange={(e) => setTransport(e.target.value)}>
+                        <option value="browser">{t("settings.transportBrowser")}</option>
+                        <option value="native">{t("settings.transportNative")}</option>
+                      </Select>
                     </Field>
-                    <Field label={t("settings.printerSelected")}>
-                      <div
-                        className="row"
-                        style={{
-                          minHeight: 38, padding: "0 12px", border: "1px solid var(--border-strong)",
-                          borderRadius: "var(--radius)", background: "var(--surface-2)", fontSize: 13.5,
-                        }}
-                      >
-                        <Printer size={15} />
-                        <span style={{ fontWeight: 600 }}>{queueName || t("settings.printerNotSelected")}</span>
-                      </div>
-                    </Field>
-                    <Field label={t("settings.printerWidth")}>
+                    <Field label={t("settings.printerWidth")} hint={t("settings.printerWidthHint")}>
                       <Select value={width} onChange={(e) => setWidth(e.target.value)}>
                         <option value="80">{t("settings.mm80")}</option>
                         <option value="58">{t("settings.mm58")}</option>
                       </Select>
                     </Field>
-                    <Field label={t("settings.printerCopies")}>
-                      <Select value={copies} onChange={(e) => setCopies(e.target.value)}>
-                        <option value="1">1</option><option value="2">2</option>
-                        <option value="3">3</option><option value="4">4</option>
-                        <option value="5">5</option>
-                      </Select>
-                    </Field>
+                    {transport === "native" && (
+                      <>
+                        <Field label={t("settings.printerSelect")} hint={t("settings.printerQueueHint")}>
+                          <div className="row" style={{ gap: 8 }}>
+                            <Select
+                              value={queueName}
+                              onChange={(e) => setQueueName(e.target.value)}
+                              style={{ flex: 1 }}
+                            >
+                              <option value="">
+                                {defaultPrinter
+                                  ? t("settings.printerDefaultOption", { name: defaultPrinter })
+                                  : t("settings.printerDefaultOptionMissing")}
+                              </option>
+                              {printerOptions.map((name) => (
+                                <option key={name} value={name}>
+                                  {printerLabel(name)}
+                                  {printers.data?.printers.find((p) => p.name === name)?.is_default
+                                    ? ` — ${t("settings.printerDefaultTag")}`
+                                    : ""}
+                                </option>
+                              ))}
+                            </Select>
+                            <Btn
+                              variant="secondary"
+                              disabled={printers.loading}
+                              onClick={() => printers.reload()}
+                            >
+                              <RefreshCw size={15} /> {t("settings.printerRefresh")}
+                            </Btn>
+                          </div>
+                        </Field>
+                        <Field label={t("settings.printerSelected")}>
+                          <div
+                            className="row"
+                            style={{
+                              minHeight: 38, padding: "0 12px", border: "1px solid var(--border-strong)",
+                              borderRadius: "var(--radius)", background: "var(--surface-2)", fontSize: 13.5,
+                            }}
+                          >
+                            <Printer size={15} />
+                            <span style={{ fontWeight: 600 }}>{effectivePrinter || t("settings.printerNotSelected")}</span>
+                            {!queueName.trim() && effectivePrinter && (
+                              <span className="muted" style={{ fontSize: 12 }}>
+                                · {t("settings.printerDefaultTag")}
+                              </span>
+                            )}
+                          </div>
+                        </Field>
+                        <Field label={t("settings.printerCopies")}>
+                          <Select value={copies} onChange={(e) => setCopies(e.target.value)}>
+                            <option value="1">1</option><option value="2">2</option>
+                            <option value="3">3</option><option value="4">4</option>
+                            <option value="5">5</option>
+                          </Select>
+                        </Field>
+                      </>
+                    )}
                   </div>
 
-                  {printers.data?.message && (
+                  {transport === "native" && printers.data?.message && (
                     <div className="hint-row" style={{ marginTop: 12 }}>
                       {(printers.data.printers.length === 0 ? "⚠ " : "") + printers.data.message}
                     </div>
                   )}
 
-                  <div className="grid" style={{ gap: 10, marginTop: 14 }}>
-                    <label className="row" style={{ gap: 8, fontSize: 14 }}>
-                      <input type="checkbox" checked={printerEnabled} onChange={(e) => setPrinterEnabled(e.target.checked)} />
-                      {t("settings.printerEnabled")}
-                    </label>
-                    <label className="row" style={{ gap: 8, fontSize: 14 }}>
-                      <input type="checkbox" checked={autoPrint} onChange={(e) => setAutoPrint(e.target.checked)} />
-                      {t("settings.printerAuto")}
-                    </label>
-                  </div>
+                  {transport === "native" && (
+                    <div className="hint-row" style={{ marginTop: 10 }}>
+                      {t("settings.printerDefaultHint")}
+                    </div>
+                  )}
+
+                  {transport === "native" ? (
+                    <div className="grid" style={{ gap: 10, marginTop: 14 }}>
+                      <label className="row" style={{ gap: 8, fontSize: 14 }}>
+                        <input type="checkbox" checked={printerEnabled} onChange={(e) => setPrinterEnabled(e.target.checked)} />
+                        {t("settings.printerEnabled")}
+                      </label>
+                      <label className="row" style={{ gap: 8, fontSize: 14 }}>
+                        <input type="checkbox" checked={autoPrint} onChange={(e) => setAutoPrint(e.target.checked)} />
+                        {t("settings.printerAuto")}
+                      </label>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="hint-row" style={{ marginTop: 12 }}>{t("settings.transportBrowserNote")}</div>
+                      <div className="hint-row" style={{ marginTop: 6 }}>{t("settings.transportBrowserListNote")}</div>
+                    </>
+                  )}
                   <div className="row" style={{ marginTop: 14 }}>
                     <Btn variant="primary" onClick={() => void save("printer")} disabled={saving}><Save size={16} /> {t("common.save")}</Btn>
-                    <Btn
-                      variant="secondary"
-                      disabled={busyTest || !queueName.trim() || !printerEnabled}
-                      onClick={() => void testPrint()}
-                    >
+                    <Btn variant="secondary" disabled={busyTest} onClick={() => void testPrint()}>
                       <Printer size={16} /> {busyTest ? t("common.saving") : t("settings.printerTest")}
                     </Btn>
                   </div>
-                  <div className="hint-row" style={{ marginTop: 10 }}>{t("settings.printerOfflineNote")}</div>
+                  {transport === "native" && (
+                    <div className="hint-row" style={{ marginTop: 10 }}>{t("settings.printerOfflineNote")}</div>
+                  )}
                 </Card>
 
                 <Card title={t("settings.printerJobs")} bodyClass="card__body--flush">

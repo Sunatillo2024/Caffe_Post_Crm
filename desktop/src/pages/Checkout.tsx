@@ -14,6 +14,8 @@ import {
   type Table,
 } from "../lib/api";
 import { formatMoney } from "../lib/format";
+import { printReceiptBrowser } from "../lib/print";
+import { usePrinterPrintSettings } from "../lib/usePrinter";
 import { t } from "../i18n";
 
 const methodIcons: Record<string, typeof Banknote> = {
@@ -37,6 +39,7 @@ export default function Checkout() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [printing, setPrinting] = useState(false);
+  const printer = usePrinterPrintSettings();
 
   const [methodId, setMethodId] = useState<number | null>(null);
   const [amountStr, setAmountStr] = useState<string | null>(null);
@@ -134,10 +137,22 @@ export default function Checkout() {
     }
   };
 
-  const printReceipt = async (receiptNumber: number) => {
+  const printReceipt = async (paidReceipt: Receipt) => {
+    if (printing) return;
+    // Browser transport: the workstation's own print dialog drives the
+    // printer, so the backend must not also spool a copy (no duplicates).
+    if (printer.transport === "browser") {
+      setPrinting(true);
+      try {
+        printReceiptBrowser(paidReceipt, { widthMm: printer.widthMm, footer: printer.footer });
+      } finally {
+        setPrinting(false);
+      }
+      return;
+    }
     setPrinting(true);
     try {
-      const job = await api.printing.receipt(receiptNumber);
+      const job = await api.printing.receipt(paidReceipt.receipt_number);
       if (job.status === "printed") {
         toast("success", t("checkout.printOk"));
       } else if (job.status === "rendered") {
@@ -284,7 +299,7 @@ export default function Checkout() {
             <Btn
               variant="primary"
               disabled={printing}
-              onClick={() => void printReceipt(receipt.receipt_number)}
+              onClick={() => void printReceipt(receipt)}
             >
               <Printer size={16} /> {printing ? t("common.loading") : t("checkout.print")}
             </Btn>

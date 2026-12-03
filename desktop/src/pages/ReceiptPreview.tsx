@@ -6,6 +6,8 @@ import { ReceiptPaper } from "../components/ReceiptPaper";
 import { useApi } from "../lib/useApi";
 import { useToast } from "../lib/toast";
 import { api, ApiError } from "../lib/api";
+import { printReceiptBrowser } from "../lib/print";
+import { usePrinterPrintSettings } from "../lib/usePrinter";
 import { t } from "../i18n";
 
 // Standalone receipt preview — shows the newest receipt stored by the backend.
@@ -14,9 +16,20 @@ export default function ReceiptPreview() {
   const { toast } = useToast();
   const { data, error, loading, reload } = useApi(() => api.orders.latestReceipt(), []);
   const [printing, setPrinting] = useState(false);
+  const printer = usePrinterPrintSettings();
 
   const print = async () => {
-    if (!data) return;
+    if (!data || printing) return;
+    // Browser transport prints on this workstation, not on the backend host.
+    if (printer.transport === "browser") {
+      setPrinting(true);
+      try {
+        printReceiptBrowser(data, { widthMm: printer.widthMm, footer: printer.footer });
+      } finally {
+        setPrinting(false);
+      }
+      return;
+    }
     setPrinting(true);
     try {
       const job = await api.printing.receipt(data.receipt_number);

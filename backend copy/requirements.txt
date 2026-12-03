@@ -1,0 +1,16 @@
+fastapi>=0.128,<1
+uvicorn>=0.31,<1
+sqlalchemy>=2.0,<2.1
+alembic>=1.16,<2
+pydantic>=2.12,<3
+pydantic-settings>=2.15,<3
+python-multipart>=0.0.20,<1
+# Windows has no system IANA tz database; zoneinfo needs this wheel.
+tzdata>=2024.1
+pywin32>=306; sys_platform == "win32"
+
+# dev / test / packaging
+pyinstaller>=6.11,<7
+pytest>=8.4,<9
+httpx>=0.28,<1
+ruff>=0.14,<1

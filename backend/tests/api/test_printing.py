@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import sys
 import uuid
 from pathlib import Path
 
+import pytest
+
 from app.config import settings
+from app.services import print_service
 
 
 def _open_shift(client) -> None:
@@ -190,6 +194,51 @@ def test_refund_slip(pos_client, product_factory):
     assert "Тест" in text
 
 
+def test_printer_transport_setting(pos_client):
+    stored = pos_client.get("/api/v1/settings/printer").json()
+    assert stored["transport"] == "browser"  # Wi-Fi default: workstation browser prints
+
+    assert pos_client.put(
+        "/api/v1/settings/printer", json={"values": {"transport": "native"}}
+    ).status_code == 200
+    assert pos_client.get("/api/v1/settings/printer").json()["transport"] == "native"
+
+    bad = pos_client.put(
+        "/api/v1/settings/printer", json={"values": {"transport": "usb"}}
+    )
+    assert bad.status_code == 422
+    assert pos_client.get("/api/v1/settings/printer").json()["transport"] == "native"
+
+
+def test_auto_print_never_duplicates_in_browser_mode(pos_client, product_factory):
+    """Browser transport prints on the workstation; the backend must stay quiet."""
+    _open_shift(pos_client)
+    pos_client.put(
+        "/api/v1/settings/printer",
+        json={"values": {"transport": "browser", "enabled": True, "auto_print": True,
+                        "queue_name": "CafePOS Test Queue"}},
+    )
+    before = len(pos_client.get("/api/v1/print/jobs").json())
+    _paid(pos_client, product_factory)
+    assert len(pos_client.get("/api/v1/print/jobs").json()) == before
+
+
+def test_auto_print_runs_once_in_native_mode(pos_client, product_factory):
+    _open_shift(pos_client)
+    pos_client.put(
+        "/api/v1/settings/printer",
+        json={"values": {"transport": "native", "enabled": True, "auto_print": True,
+                        "queue_name": "CafePOS Test Queue"}},
+    )
+    before = len(pos_client.get("/api/v1/print/jobs").json())
+    result = _paid(pos_client, product_factory)
+    jobs = pos_client.get("/api/v1/print/jobs").json()
+    assert len(jobs) == before + 1
+    match = [j for j in jobs if j["receipt_number"] == result["receipt"]["receipt_number"]]
+    assert len(match) == 1  # exactly one job, never a duplicate
+    assert match[0]["copies"] == 1
+
+
 def test_print_requires_session(auth, pos_client, product_factory):
     _open_shift(pos_client)
     result = _paid(pos_client, product_factory)
@@ -201,3 +250,127 @@ def test_print_requires_session(auth, pos_client, product_factory):
         c.headers.update(auth)
         response = c.post(f"/api/v1/print/receipts/{result['receipt']['receipt_number']}")
     assert response.status_code in (401, 403)
+
+
+# ----------------------------------------------------------------
+# Windows spooler behaviour (simulated: no Windows host in this suite).
+# The fake module mirrors the pywin32 calls `print_service` makes, so the
+# default-printer fallback and the port-free discovery logic are exercised
+# without hardcoding any port name.
+# ----------------------------------------------------------------
+
+
+class _FakeSpooler:
+    PRINTER_ENUM_LOCAL = 2
+    PRINTER_ENUM_CONNECTIONS = 4
+
+    def __init__(self, names: list[str], default: str | None, status: int = 0):
+        self.names = list(names)
+        self.default = default
+        self.status = status
+        self.documents: list[object] = []
+
+    def EnumPrinters(self, flags, server, level):
+        return [{"pPrinterName": name, "Status": self.status} for name in self.names]
+
+    def GetDefaultPrinter(self):
+        if not self.default:
+            raise RuntimeError("no default printer")
+        return self.default
+
+    def OpenPrinter(self, name):
+        if name not in self.names:
+            raise OSError(1801, "printer not found")
+        return name
+
+    def GetPrinter(self, handle, level):
+        return {"Status": self.status}
+
+    def StartDocPrinter(self, handle, level, doc):
+        self.documents.append(doc[0])
+
+    def StartPagePrinter(self, handle):
+        pass
+
+    def WritePrinter(self, handle, data):
+        self.documents.append(data)
+        return len(data)
+
+    def EndPagePrinter(self, handle):
+        pass
+
+    def EndDocPrinter(self, handle):
+        pass
+
+    def ClosePrinter(self, handle):
+        pass
+
+
+@pytest.fixture
+def windows_spooler(monkeypatch):
+    """Run printer code on a simulated Windows host with the given queues."""
+
+    def install(*, names: list[str], default: str | None, status: int = 0) -> _FakeSpooler:
+        fake = _FakeSpooler(names=names, default=default, status=status)
+        monkeypatch.setattr(print_service.sys, "platform", "win32")
+        monkeypatch.setitem(sys.modules, "win32print", fake)
+        return fake
+
+    return install
+
+
+def test_windows_lists_all_installed_printers(windows_spooler):
+    windows_spooler(names=["XP-58C", "HP LaserJet"], default="XP-58C")
+    printers, default, message = print_service._windows_printers()
+    assert [p.name for p in printers] == ["XP-58C", "HP LaserJet"]
+    assert printers[0].is_default is True
+    assert printers[1].is_default is False
+    assert default == "XP-58C"
+    assert message is None
+
+
+def test_windows_default_printer_is_used_when_none_selected(windows_spooler):
+    fake = windows_spooler(names=["XP-58C"], default="XP-58C")
+    ok, status, error, used = print_service._send_raw("", b"\x1b@receipt")
+    assert (ok, status, error, used) == (True, "printed", None, "XP-58C")
+    assert b"\x1b@receipt" in fake.documents
+
+
+def test_windows_explicit_selection_wins_over_default(windows_spooler):
+    windows_spooler(names=["XP-58C", "HP LaserJet"], default="HP LaserJet")
+    ok, status, _error, used = print_service._send_raw("XP-58C", b"x")
+    assert (ok, status, used) == (True, "printed", "XP-58C")
+
+
+def test_windows_missing_selected_printer_reports_actionable_error(windows_spooler):
+    fake = windows_spooler(names=["XP-58C"], default="XP-58C")
+    ok, status, error, used = print_service._send_raw("Old Queue", b"x")
+    assert ok is False
+    assert status == "failed"
+    assert "Old Queue" in error
+    assert "обновите список" in error
+    assert used == "Old Queue"
+    assert fake.documents == []  # nothing was sent to the spooler
+
+
+def test_windows_without_printers_explains_what_to_do(windows_spooler):
+    windows_spooler(names=[], default=None)
+    ok, status, error, _used = print_service._send_raw("", b"x")
+    assert ok is False
+    assert status == "pending"
+    assert "USB" in error and "драйвер" in error
+
+
+def test_windows_without_default_explains_what_to_do(windows_spooler):
+    windows_spooler(names=["XP-58C"], default=None)
+    ok, status, error, _used = print_service._send_raw("", b"x")
+    assert ok is False
+    assert status == "pending"
+    assert "по умолчанию" in error
+
+
+def test_windows_paper_out_status_is_reported(windows_spooler):
+    windows_spooler(names=["XP-58C"], default="XP-58C", status=0x00000010)
+    ok, status, error, _used = print_service._send_raw("", b"x")
+    assert (ok, status) == (False, "failed")
+    assert "нет бумаги" in error.lower()
