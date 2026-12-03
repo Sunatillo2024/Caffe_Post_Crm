@@ -1,0 +1,95 @@
+/* ============================================================
+   CafePOS Design Tokens — Stage 1 (v2)
+   Warm paper workspace, charcoal rail, single burnt-orange accent.
+   ============================================================ */
+
+:root {
+  /* ---- Sidebar (warm charcoal) ---- */
+  --charcoal-950: #15110D;
+  --charcoal-900: #1D1915;
+  --charcoal-850: #221D18;
+  --charcoal-800: #26211C;
+  --charcoal-750: #302A24;
+  --charcoal-700: #3B342C;
+  --charcoal-500: #7C7166;
+  --charcoal-400: #A79C8E;
+  --charcoal-300: #CFC5B8;
+
+  /* ---- Accent (burnt orange — actions only) ---- */
+  --accent: #C2551A;
+  --accent-hover: #A64512;
+  --accent-active: #8E3A0E;
+  --accent-soft: #FBEDE4;
+  --accent-softer: #FFF8F3;
+  --accent-border: #EFD3C0;
+
+  /* ---- Semantic ---- */
+  --success: #2F7D4F;
+  --success-hover: #266641;
+  --success-soft: #E9F4EC;
+  --success-border: #C2E0CD;
+  --danger: #B23A32;
+  --danger-hover: #972E27;
+  --danger-soft: #FBECEA;
+  --danger-border: #EFCAC5;
+  --warning: #A66A12;
+  --warning-hover: #8C590F;
+  --warning-soft: #FBF2DF;
+  --warning-border: #EFDFB8;
+  --info: #2F6FBF;
+  --info-soft: #EAF1FA;
+  --info-border: #C6DBF3;
+
+  /* ---- Neutrals ---- */
+  --text: #23201C;
+  --text-2: #5D564D;
+  --text-3: #8B8175;
+  --text-invert: #F6F3EE;
+  --border: #E3DCD2;
+  --border-strong: #CFC5B8;
+  --bg: #F6F3EE;
+  --surface: #FFFFFF;
+  --surface-2: #EFEAE3;
+  --overlay: rgba(28, 24, 20, 0.5);
+
+  /* ---- Typography ---- */
+  --font: "Inter", "Segoe UI", system-ui, -apple-system, "SF Pro Text", Roboto, sans-serif;
+  --font-mono: "Cascadia Code", "SF Mono", "Consolas", "Menlo", monospace;
+  --fs-caption: 12px;
+  --fs-body: 14px;
+  --fs-body-lg: 16px;
+  --fs-title: 17px;
+  --fs-h3: 21px;
+  --fs-h2: 25px;
+  --fs-display: 31px;
+  --lh-tight: 1.18;
+  --lh-normal: 1.45;
+
+  /* ---- Spacing (4px base) ---- */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+
+  /* ---- Shape & elevation ---- */
+  --radius-sm: 8px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --shadow-1: 0 1px 2px rgba(35, 32, 28, 0.05);
+  --shadow-2: 0 6px 18px rgba(35, 32, 28, 0.09);
+  --shadow-3: 0 18px 48px rgba(35, 32, 28, 0.2);
+
+  /* ---- Layout ---- */
+  --topbar-h: 58px;
+  --sidebar-w: 224px;
+  --content-pad: 24px;
+  --focus-ring: 0 0 0 3px rgba(194, 85, 26, 0.3);
+}
+
+@media (max-width: 1365px) {
+  :root { --sidebar-w: 76px; --content-pad: 20px; }
+}

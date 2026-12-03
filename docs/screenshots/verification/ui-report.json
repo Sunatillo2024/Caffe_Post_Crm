@@ -1,0 +1,988 @@
+{
+  "generated_at": "2026-12-02T05:49:31.689Z",
+  "base_url": "http://localhost:5174",
+  "backend": "http://127.0.0.1:8012/api/v1",
+  "viewports": [
+    {
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "screens": [
+        {
+          "name": "01-dashboard",
+          "path": "/",
+          "horizontalOverflow": false,
+          "scrollWidth": 1280,
+          "clientWidth": 1280,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "02-tables",
+          "path": "/tables",
+          "horizontalOverflow": false,
+          "scrollWidth": 1280,
+          "clientWidth": 1280,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "03-table-order",
+          "path": "/tables/1",
+          "horizontalOverflow": false,
+          "scrollWidth": 1280,
+          "clientWidth": 1280,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "04-product-selection",
+          "path": "/tables/1/select",
+          "horizontalOverflow": false,
+          "scrollWidth": 1280,
+          "clientWidth": 1280,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "05-checkout",
+          "path": "/tables/1/checkout",
+          "horizontalOverflow": false,
+          "scrollWidth": 1280,
+          "clientWidth": 1280,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "06-receipt",
+          "path": "/receipt",
+          "horizontalOverflow": false,
+          "scrollWidth": 1280,
+          "clientWidth": 1280,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "07-pos",
+          "path": "/pos",
+          "horizontalOverflow": false,
+          "scrollWidth": 1280,
+          "clientWidth": 1280,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "08-products",
+          "path": "/products",
+          "horizontalOverflow": false,
+          "scrollWidth": 1280,
+          "clientWidth": 1280,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "09-product-editor",
+          "path": "/products/1/edit",
+          "horizontalOverflow": false,
+          "scrollWidth": 1280,
+          "clientWidth": 1280,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "10-inventory",
+          "path": "/inventory",
+          "horizontalOverflow": false,
+          "scrollWidth": 1280,
+          "clientWidth": 1280,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "11-stock-in",
+          "path": "/inventory/stock-in",
+          "horizontalOverflow": false,
+          "scrollWidth": 1280,
+          "clientWidth": 1280,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "12-expenses",
+          "path": "/expenses",
+          "horizontalOverflow": false,
+          "scrollWidth": 1280,
+          "clientWidth": 1280,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "13-cash-shift",
+          "path": "/cash",
+          "horizontalOverflow": false,
+          "scrollWidth": 1280,
+          "clientWidth": 1280,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "14-reports",
+          "path": "/reports",
+          "horizontalOverflow": false,
+          "scrollWidth": 1280,
+          "clientWidth": 1280,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "15-settings",
+          "path": "/settings",
+          "horizontalOverflow": false,
+          "scrollWidth": 1280,
+          "clientWidth": 1280,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "16-telegram",
+          "path": "/settings/telegram",
+          "horizontalOverflow": false,
+          "scrollWidth": 1280,
+          "clientWidth": 1280,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        }
+      ],
+      "focusedAfterTwoTabs": {
+        "tag": "button",
+        "text": "2",
+        "visibleOutline": true
+      },
+      "discountDialog": {
+        "fitsViewport": true,
+        "width": 560,
+        "height": 415
+      },
+      "dialogClosedWithEscape": true,
+      "consoleErrors": []
+    },
+    {
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "screens": [
+        {
+          "name": "01-dashboard",
+          "path": "/",
+          "horizontalOverflow": false,
+          "scrollWidth": 1366,
+          "clientWidth": 1366,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "02-tables",
+          "path": "/tables",
+          "horizontalOverflow": false,
+          "scrollWidth": 1366,
+          "clientWidth": 1366,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "03-table-order",
+          "path": "/tables/1",
+          "horizontalOverflow": false,
+          "scrollWidth": 1366,
+          "clientWidth": 1366,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "04-product-selection",
+          "path": "/tables/1/select",
+          "horizontalOverflow": false,
+          "scrollWidth": 1366,
+          "clientWidth": 1366,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "05-checkout",
+          "path": "/tables/1/checkout",
+          "horizontalOverflow": false,
+          "scrollWidth": 1366,
+          "clientWidth": 1366,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "06-receipt",
+          "path": "/receipt",
+          "horizontalOverflow": false,
+          "scrollWidth": 1366,
+          "clientWidth": 1366,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "07-pos",
+          "path": "/pos",
+          "horizontalOverflow": false,
+          "scrollWidth": 1366,
+          "clientWidth": 1366,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "08-products",
+          "path": "/products",
+          "horizontalOverflow": false,
+          "scrollWidth": 1366,
+          "clientWidth": 1366,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "09-product-editor",
+          "path": "/products/1/edit",
+          "horizontalOverflow": false,
+          "scrollWidth": 1366,
+          "clientWidth": 1366,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "10-inventory",
+          "path": "/inventory",
+          "horizontalOverflow": false,
+          "scrollWidth": 1366,
+          "clientWidth": 1366,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "11-stock-in",
+          "path": "/inventory/stock-in",
+          "horizontalOverflow": false,
+          "scrollWidth": 1366,
+          "clientWidth": 1366,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "12-expenses",
+          "path": "/expenses",
+          "horizontalOverflow": false,
+          "scrollWidth": 1366,
+          "clientWidth": 1366,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "13-cash-shift",
+          "path": "/cash",
+          "horizontalOverflow": false,
+          "scrollWidth": 1366,
+          "clientWidth": 1366,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "14-reports",
+          "path": "/reports",
+          "horizontalOverflow": false,
+          "scrollWidth": 1366,
+          "clientWidth": 1366,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "15-settings",
+          "path": "/settings",
+          "horizontalOverflow": false,
+          "scrollWidth": 1366,
+          "clientWidth": 1366,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "16-telegram",
+          "path": "/settings/telegram",
+          "horizontalOverflow": false,
+          "scrollWidth": 1366,
+          "clientWidth": 1366,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        }
+      ],
+      "focusedAfterTwoTabs": {
+        "tag": "button",
+        "text": "2",
+        "visibleOutline": true
+      },
+      "discountDialog": {
+        "fitsViewport": true,
+        "width": 560,
+        "height": 415
+      },
+      "dialogClosedWithEscape": true,
+      "consoleErrors": []
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "screens": [
+        {
+          "name": "01-dashboard",
+          "path": "/",
+          "horizontalOverflow": false,
+          "scrollWidth": 1440,
+          "clientWidth": 1440,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "02-tables",
+          "path": "/tables",
+          "horizontalOverflow": false,
+          "scrollWidth": 1440,
+          "clientWidth": 1440,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "03-table-order",
+          "path": "/tables/1",
+          "horizontalOverflow": false,
+          "scrollWidth": 1440,
+          "clientWidth": 1440,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "04-product-selection",
+          "path": "/tables/1/select",
+          "horizontalOverflow": false,
+          "scrollWidth": 1440,
+          "clientWidth": 1440,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "05-checkout",
+          "path": "/tables/1/checkout",
+          "horizontalOverflow": false,
+          "scrollWidth": 1440,
+          "clientWidth": 1440,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "06-receipt",
+          "path": "/receipt",
+          "horizontalOverflow": false,
+          "scrollWidth": 1440,
+          "clientWidth": 1440,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "07-pos",
+          "path": "/pos",
+          "horizontalOverflow": false,
+          "scrollWidth": 1440,
+          "clientWidth": 1440,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "08-products",
+          "path": "/products",
+          "horizontalOverflow": false,
+          "scrollWidth": 1440,
+          "clientWidth": 1440,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "09-product-editor",
+          "path": "/products/1/edit",
+          "horizontalOverflow": false,
+          "scrollWidth": 1440,
+          "clientWidth": 1440,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "10-inventory",
+          "path": "/inventory",
+          "horizontalOverflow": false,
+          "scrollWidth": 1440,
+          "clientWidth": 1440,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "11-stock-in",
+          "path": "/inventory/stock-in",
+          "horizontalOverflow": false,
+          "scrollWidth": 1440,
+          "clientWidth": 1440,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "12-expenses",
+          "path": "/expenses",
+          "horizontalOverflow": false,
+          "scrollWidth": 1440,
+          "clientWidth": 1440,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "13-cash-shift",
+          "path": "/cash",
+          "horizontalOverflow": false,
+          "scrollWidth": 1440,
+          "clientWidth": 1440,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "14-reports",
+          "path": "/reports",
+          "horizontalOverflow": false,
+          "scrollWidth": 1440,
+          "clientWidth": 1440,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "15-settings",
+          "path": "/settings",
+          "horizontalOverflow": false,
+          "scrollWidth": 1440,
+          "clientWidth": 1440,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "16-telegram",
+          "path": "/settings/telegram",
+          "horizontalOverflow": false,
+          "scrollWidth": 1440,
+          "clientWidth": 1440,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        }
+      ],
+      "focusedAfterTwoTabs": {
+        "tag": "button",
+        "text": "2",
+        "visibleOutline": true
+      },
+      "discountDialog": {
+        "fitsViewport": true,
+        "width": 560,
+        "height": 415
+      },
+      "dialogClosedWithEscape": true,
+      "consoleErrors": []
+    },
+    {
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "screens": [
+        {
+          "name": "01-dashboard",
+          "path": "/",
+          "horizontalOverflow": false,
+          "scrollWidth": 1920,
+          "clientWidth": 1920,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "02-tables",
+          "path": "/tables",
+          "horizontalOverflow": false,
+          "scrollWidth": 1920,
+          "clientWidth": 1920,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "03-table-order",
+          "path": "/tables/1",
+          "horizontalOverflow": false,
+          "scrollWidth": 1920,
+          "clientWidth": 1920,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "04-product-selection",
+          "path": "/tables/1/select",
+          "horizontalOverflow": false,
+          "scrollWidth": 1920,
+          "clientWidth": 1920,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "05-checkout",
+          "path": "/tables/1/checkout",
+          "horizontalOverflow": false,
+          "scrollWidth": 1920,
+          "clientWidth": 1920,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "06-receipt",
+          "path": "/receipt",
+          "horizontalOverflow": false,
+          "scrollWidth": 1920,
+          "clientWidth": 1920,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "07-pos",
+          "path": "/pos",
+          "horizontalOverflow": false,
+          "scrollWidth": 1920,
+          "clientWidth": 1920,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "08-products",
+          "path": "/products",
+          "horizontalOverflow": false,
+          "scrollWidth": 1920,
+          "clientWidth": 1920,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "09-product-editor",
+          "path": "/products/1/edit",
+          "horizontalOverflow": false,
+          "scrollWidth": 1920,
+          "clientWidth": 1920,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "10-inventory",
+          "path": "/inventory",
+          "horizontalOverflow": false,
+          "scrollWidth": 1920,
+          "clientWidth": 1920,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "11-stock-in",
+          "path": "/inventory/stock-in",
+          "horizontalOverflow": false,
+          "scrollWidth": 1920,
+          "clientWidth": 1920,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "12-expenses",
+          "path": "/expenses",
+          "horizontalOverflow": false,
+          "scrollWidth": 1920,
+          "clientWidth": 1920,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "13-cash-shift",
+          "path": "/cash",
+          "horizontalOverflow": false,
+          "scrollWidth": 1920,
+          "clientWidth": 1920,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "14-reports",
+          "path": "/reports",
+          "horizontalOverflow": false,
+          "scrollWidth": 1920,
+          "clientWidth": 1920,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "15-settings",
+          "path": "/settings",
+          "horizontalOverflow": false,
+          "scrollWidth": 1920,
+          "clientWidth": 1920,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        },
+        {
+          "name": "16-telegram",
+          "path": "/settings/telegram",
+          "horizontalOverflow": false,
+          "scrollWidth": 1920,
+          "clientWidth": 1920,
+          "elementsOutsideViewport": [],
+          "tinyText": [
+            {
+              "text": "Kafe egasi",
+              "size": 10.5
+            }
+          ]
+        }
+      ],
+      "focusedAfterTwoTabs": {
+        "tag": "button",
+        "text": "2",
+        "visibleOutline": true
+      },
+      "discountDialog": {
+        "fitsViewport": true,
+        "width": 560,
+        "height": 415
+      },
+      "dialogClosedWithEscape": true,
+      "consoleErrors": []
+    }
+  ],
+  "findings": [],
+  "toast_over_pos": {
+    "visible": true,
+    "overlapping": []
+  }
+}

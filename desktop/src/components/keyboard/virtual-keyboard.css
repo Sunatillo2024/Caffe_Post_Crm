@@ -1,0 +1,189 @@
+/* ============================================================
+   Smart virtual keyboard — bottom-docked, theme-consistent.
+   ============================================================ */
+
+.vk {
+  position: fixed;
+  left: calc(50% + var(--sidebar-w) / 2);
+  bottom: 14px;
+  transform: translateX(-50%);
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 9px 11px 11px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  box-shadow: var(--shadow-3);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  max-width: calc(100vw - 24px);
+  animation: vk-in 0.14s ease;
+}
+
+.vk--text { width: min(880px, calc(100vw - var(--sidebar-w) - 24px)); }
+.vk--numeric { width: min(340px, calc(100vw - 24px)); }
+
+@keyframes vk-in {
+  from { opacity: 0; transform: translate(-50%, 8px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vk { animation: none; }
+}
+
+/* ---------- Header ---------- */
+
+.vk__head { display: flex; align-items: center; gap: 8px; }
+
+.vk__lang {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.vk__lang button {
+  height: 26px;
+  min-width: 42px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.vk__lang button:hover { color: var(--text); }
+
+.vk__lang button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-1);
+}
+
+.vk__title {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vk__hide {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-2);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.vk__hide:hover { background: var(--surface-2); color: var(--text); }
+
+/* ---------- Keys ---------- */
+
+.vk__body { display: flex; flex-direction: column; gap: 6px; }
+.vk__row { display: flex; gap: 6px; justify-content: center; }
+
+.vk__key {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 44px;
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 2px;
+  border-radius: 9px;
+  background: var(--surface);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: background 0.08s ease, border-color 0.08s ease, transform 0.05s ease;
+}
+
+.vk__key:hover { background: var(--surface-2); }
+
+.vk__key:active {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  transform: translateY(1px);
+}
+
+.vk__key:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+.vk__key--action { font-size: 13px; color: var(--text-2); }
+
+.vk__key--active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-hover);
+}
+
+.vk__key--active:hover { background: var(--accent-soft); }
+
+.vk__key--primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-size: 14px;
+}
+
+.vk__key--primary:hover { background: var(--accent-hover); }
+.vk__key--primary:active { background: var(--accent-active); color: #fff; }
+
+/* ---------- Numeric keypad ---------- */
+
+.vk__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.vk__grid .vk__key { height: 50px; font-size: 19px; }
+.vk__grid .vk__key--action { font-size: 15px; }
+.vk__grid .vk__key--primary { font-size: 14px; }
+
+/* ---------- Reserve space so the keyboard never hides the active field ---------- */
+
+.vk-open .page {
+  padding-bottom: calc(var(--content-pad) + var(--vk-h, 0px));
+}
+
+.vk-open .modal-backdrop {
+  padding-bottom: var(--vk-h, 0px);
+}
+
+.vk-open .modal {
+  max-height: calc(100vh - var(--vk-h, 0px) - 40px);
+}
+
+/* ---------- Short screens ---------- */
+
+@media (max-height: 760px) {
+  .vk__key { height: 38px; font-size: 15px; }
+  .vk__grid .vk__key { height: 42px; font-size: 17px; }
+  .vk__row, .vk__grid, .vk__body { gap: 5px; }
+  .vk { gap: 6px; padding: 7px 9px 9px; }
+}
+
+@media (max-width: 720px) {
+  .vk--text { width: calc(100vw - 16px); }
+  .vk__key { height: 36px; font-size: 13.5px; }
+  .vk__key--action { font-size: 11.5px; }
+}

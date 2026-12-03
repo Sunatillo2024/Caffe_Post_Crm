@@ -1,0 +1,18 @@
+[project]
+name = "cafepos-backend"
+version = "0.3.0"
+description = "CafePOS backend sidecar — offline-first cafe POS and management"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+# B008: FastAPI's documented `Depends(...)` default pattern.
+# UP037: SQLAlchemy mappers rely on quoted forward references.
+ignore = ["E501", "B008", "UP037"]

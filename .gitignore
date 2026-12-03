@@ -1,0 +1,48 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.spec.bak
+
+# Node / frontend
+node_modules/
+desktop/dist/
+desktop/build/
+*.log
+npm-debug.log*
+
+# Tauri / Rust
+desktop/src-tauri/target/
+desktop/src-tauri/gen/
+desktop/src-tauri/binaries/
+
+# Local data (never commit production/test databases)
+*.db
+*.db-wal
+*.db-shm
+*.sqlite3
+data/
+backups/
+
+# Env / secrets
+.env
+.env.*
+!/.env.example
+
+# IDE
+.idea/
+.vscode/
